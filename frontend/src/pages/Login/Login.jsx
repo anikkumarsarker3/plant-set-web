@@ -4,6 +4,7 @@ import LoadingSpinner from '../../components/Shared/LoadingSpinner'
 import useAuth from '../../hooks/useAuth'
 import { FcGoogle } from 'react-icons/fc'
 import { TbFidgetSpinner } from 'react-icons/tb'
+import { useForm } from 'react-hook-form'
 
 const Login = () => {
   const { signIn, signInWithGoogle, loading, user, setLoading } = useAuth()
@@ -11,17 +12,33 @@ const Login = () => {
   const location = useLocation()
 
   const from = location.state || '/'
+  const { register, handleSubmit, formState: { errors } } = useForm();
 
   if (loading) return <LoadingSpinner />
   if (user) return <Navigate to={from} replace={true} />
 
-  // form submit handler
-  const handleSubmit = async event => {
-    event.preventDefault()
-    const form = event.target
-    const email = form.email.value
-    const password = form.password.value
 
+  // form submit handler
+  // const handleSubmit = async event => {
+  //   event.preventDefault()
+  //   const form = event.target
+  //   const email = form.email.value
+  //   const password = form.password.value
+
+  //   try {
+  //     //User Login
+  //     await signIn(email, password)
+
+  //     navigate(from, { replace: true })
+  //     toast.success('Login Successful')
+  //   } catch (err) {
+  //     console.log(err)
+  //     toast.error(err?.message)
+  //   }
+  // }
+  const handleLogin = async (data) => {
+    console.log(data);
+    const { email, password } = data;
     try {
       //User Login
       await signIn(email, password)
@@ -57,7 +74,7 @@ const Login = () => {
           </p>
         </div>
         <form
-          onSubmit={handleSubmit}
+          onSubmit={handleSubmit(handleLogin)}
           noValidate=''
           action=''
           className='space-y-6 ng-untouched ng-pristine ng-valid'
@@ -69,13 +86,14 @@ const Login = () => {
               </label>
               <input
                 type='email'
-                name='email'
-                id='email'
-                required
+                {...register('email', { required: true })}
                 placeholder='Enter Your Email Here'
                 className='w-full px-3 py-2 border rounded-md border-gray-300 focus:outline-lime-500 bg-gray-200 text-gray-900'
                 data-temp-mail-org='0'
               />
+              {
+                errors.email && <p className='text-red-600'>Email is required</p>
+              }
             </div>
             <div>
               <div className='flex justify-between'>
@@ -85,13 +103,15 @@ const Login = () => {
               </div>
               <input
                 type='password'
-                name='password'
+                {...register('password', { required: true })}
                 autoComplete='current-password'
                 id='password'
-                required
                 placeholder='*******'
                 className='w-full px-3 py-2 border rounded-md border-gray-300 focus:outline-lime-500 bg-gray-200 text-gray-900'
               />
+              {
+                errors.password && <p className='text-red-600'>Email is required</p>
+              }
             </div>
           </div>
 

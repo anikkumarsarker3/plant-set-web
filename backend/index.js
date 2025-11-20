@@ -53,6 +53,23 @@ const client = new MongoClient(process.env.MONGODB_URI, {
 })
 async function run() {
   try {
+    const db = client.db('plantsDB');
+    const plantsCollection = db.collection('plants');
+
+    app.get('/plants', async (req, res) => {
+      // const plantData = req.body;
+      const result = await plantsCollection.find().toArray();
+      res.send(result)
+    })
+    app.post('/plants', async (req, res) => {
+      const plantData = req.body;
+      const result = await plantsCollection.insertOne(plantData);
+      res.send(result)
+    })
+
+
+
+
     // Send a ping to confirm a successful connection
     await client.db('admin').command({ ping: 1 })
     console.log(

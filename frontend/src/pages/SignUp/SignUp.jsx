@@ -4,6 +4,10 @@ import useAuth from '../../hooks/useAuth'
 import { toast } from 'react-hot-toast'
 import { TbFidgetSpinner } from 'react-icons/tb'
 import { useForm } from "react-hook-form"
+import axios from "axios";
+import UploadImage from '../../components/Form/UploadImage'
+
+
 
 const SignUp = () => {
   const { createUser, updateUserProfile, signInWithGoogle, loading } = useAuth()
@@ -11,7 +15,7 @@ const SignUp = () => {
   const location = useLocation()
   const from = location.state || '/';
 
-  const { register, handleSubmit, watch, formState: { errors } } = useForm();
+  const { register, handleSubmit, formState: { errors } } = useForm();
 
   // form submit handler
   // const handleSubmit = async event => {
@@ -21,26 +25,31 @@ const SignUp = () => {
   //   const email = form.email.value
   //   const password = form.password.value
 
-  //   try {
-  //     //2. User Registration
-  //     const result = await createUser(email, password)
-
-  //     //3. Save username & profile photo
-  //     await updateUserProfile(
-  //       name,
-  //       'https://lh3.googleusercontent.com/a/ACg8ocKUMU3XIX-JSUB80Gj_bYIWfYudpibgdwZE1xqmAGxHASgdvCZZ=s96-c'
-  //     )
-  //     console.log(result)
-
-  //     navigate(from, { replace: true })
-  //     toast.success('Signup Successful')
-  //   } catch (err) {
-  //     console.log(err)
-  //     toast.error(err?.message)
-  //   }
+  //   
   // }
-  const handleSubmitForm = (data) => {
+  const handleSubmitForm = async (data) => {
     console.log(data)
+    const { name, image, email, password } = data;
+    const imageFile = image[0];
+
+    try {
+
+      const photoURL = await UploadImage(imageFile);
+      const result = await createUser(email, password)
+      //3. Save username & profile photo
+      await updateUserProfile(
+        name,
+        photoURL,
+      )
+      console.log(result)
+
+      navigate(from, { replace: true })
+      toast.success('Signup Successful')
+    } catch (err) {
+      console.log(err)
+      toast.error(err?.message)
+    }
+
   }
 
   // Handle Google Signin

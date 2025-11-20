@@ -1,7 +1,71 @@
+import axios from "axios";
+import { useForm } from "react-hook-form";
+import UploadImage from "./UploadImage";
+import useAuth from "../../hooks/useAuth";
+import { useMutation } from "@tanstack/react-query";
+import LoadingSpinner from "../Shared/LoadingSpinner";
+import ErrorPage from "../../pages/ErrorPage";
+import { TbFidgetSpinner } from "react-icons/tb";
+
 const AddPlantForm = () => {
+  const { register, handleSubmit, formState: { errors } } = useForm();
+  const { user } = useAuth();
+  const { isPending, isError, mutateAsync } = useMutation({
+    mutationFn: async (payLoad) => {
+      const res = await axios.post(`http://localhost:3000/plants`, payLoad);
+      return res.data;
+    },
+    onSuccess: data => {
+      console.log(data)
+
+    },
+    onError: err => console.log(err),
+    onMutate: payLoad => console.log('I will post this data=>', payLoad)
+  })
+
+
+
+  const onSubmit = async (data) => {
+    const { name, category, description, price, quantity } = data;
+    const imageFile = data?.image[0];
+    const photoURL = await UploadImage(imageFile);
+    console.log(photoURL)
+
+
+    try {
+      const plantData = {
+        name,
+        category,
+        description,
+        price: Number(price),
+        quantity: Number(quantity),
+        photo: photoURL,
+        seller: {
+          email: user?.email,
+          photo: user?.photoURL,
+          name: user?.displayName,
+        }
+      }
+      // console.table(plantData)
+      // const res = await axios.post(`http://localhost:3000/plants`, plantData);
+      // console.log(res)
+      mutateAsync(plantData)
+
+    } catch (error) {
+      console.log(error)
+    }
+
+  }
+  if (isPending) {
+    return <LoadingSpinner></LoadingSpinner>
+
+  }
+  if (isError) {
+    return <ErrorPage></ErrorPage>
+  }
   return (
     <div className='w-full min-h-[calc(100vh-40px)] flex flex-col justify-center items-center text-gray-800 rounded-xl bg-gray-50'>
-      <form>
+      <form onSubmit={handleSubmit(onSubmit)}>
         <div className='grid grid-cols-1 lg:grid-cols-2 gap-10'>
           <div className='space-y-6'>
             {/* Name */}
@@ -11,12 +75,15 @@ const AddPlantForm = () => {
               </label>
               <input
                 className='w-full px-4 py-3 text-gray-800 border border-lime-300 focus:outline-lime-500 rounded-md bg-white'
-                name='name'
+                {...register("name", { required: 'Name is required', maxLength: { value: 20, message: 'maximum character length 20' } })}
                 id='name'
                 type='text'
                 placeholder='Plant Name'
-                required
+
               />
+              {
+                errors.name && <p className="text-red-600">{errors.name.message}</p>
+              }
             </div>
             {/* Category */}
             <div className='space-y-1 text-sm'>
@@ -24,15 +91,20 @@ const AddPlantForm = () => {
                 Category
               </label>
               <select
-                required
+
                 className='w-full px-4 py-3 border-lime-300 focus:outline-lime-500 rounded-md bg-white'
-                name='category'
+
+                {...register('category', { required: 'Category is requried' })}
               >
+                <option selected defaultValue='' disabled>Select Category</option>
                 <option value='Indoor'>Indoor</option>
                 <option value='Outdoor'>Outdoor</option>
                 <option value='Succulent'>Succulent</option>
                 <option value='Flowering'>Flowering</option>
               </select>
+              {
+                errors.category && <p className="text-red-600">{errors.category.message}</p>
+              }
             </div>
             {/* Description */}
             <div className='space-y-1 text-sm'>
@@ -44,7 +116,8 @@ const AddPlantForm = () => {
                 id='description'
                 placeholder='Write plant description here...'
                 className='block rounded-md focus:lime-300 w-full h-32 px-4 py-3 text-gray-800  border border-lime-300 bg-white focus:outline-lime-500 '
-                name='description'
+
+                {...register('description')}
               ></textarea>
             </div>
           </div>
@@ -62,8 +135,11 @@ const AddPlantForm = () => {
                   id='price'
                   type='number'
                   placeholder='Price per unit'
-                  required
+                  {...register('price', { required: 'Price is required', min: { value: 0, message: 'Price must be Positive' } })}
                 />
+                {
+                  errors.price && <p className="text-red-600">{errors.price.message}</p>
+                }
               </div>
 
               {/* Quantity */}
@@ -77,8 +153,14 @@ const AddPlantForm = () => {
                   id='quantity'
                   type='number'
                   placeholder='Available quantity'
-                  required
+                  {
+                  ...register('quantity', { required: 'Quantity is required' })
+                  }
+
                 />
+                {
+                  errors.quantity && <p className="text-red-600">{errors.quantity.message}</p>
+                }
               </div>
             </div>
             {/* Image */}
@@ -93,7 +175,11 @@ const AddPlantForm = () => {
                       id='image'
                       accept='image/*'
                       hidden
+                      {...register('image', { required: 'Image is required' })}
                     />
+                    {
+                      errors.image && <p className="text-red-600">{errors.image.message}</p>
+                    }
                     <div className='bg-lime-500 text-white border border-gray-300 rounded font-semibold cursor-pointer p-1 px-3 hover:bg-lime-500'>
                       Upload
                     </div>
@@ -107,7 +193,12 @@ const AddPlantForm = () => {
               type='submit'
               className='w-full cursor-pointer p-3 mt-5 text-center font-medium text-white transition duration-200 rounded shadow-md bg-lime-500 '
             >
-              Save & Continue
+              {isPending ? (
+                <TbFidgetSpinner className='animate-spin m-auto' />
+              ) : (
+                ' Save & Continue'
+              )}
+
             </button>
           </div>
         </div>
